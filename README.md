@@ -8,10 +8,6 @@ draw a map. Switch to equal-size hexagons or squares when small countries need
 the same visual space as large ones. Animate a time series in a browser with
 no Shiny server.
 
-**Author and maintainer:** Alek Rutkowski
-([alek.rutkowski@gmail.com](mailto:alek.rutkowski@gmail.com)).  
-**Repository:** [alekrutkowski/eurocarto](https://github.com/alekrutkowski/eurocarto)
-(the intended repository for this initial source release).  
 **Code licence:** MIT. Downloaded geographical data have separate terms.
 
 ![Europe as 41 equally sized hexagons, with legible country codes. Values are synthetic.](docs/figures/quickstart-hex.png)

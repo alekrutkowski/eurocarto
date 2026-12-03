@@ -1,0 +1,15 @@
+.Rhistory
+.RData
+.Ruserdata
+Rplots.pdf
+*.o
+*.so
+*.dll
+*.a
+*.tar.gz
+*.Rcheck/
+.Rproj.user/
+inst/doc/
+docs/interactive/*_files/
+_cache/
+_site/

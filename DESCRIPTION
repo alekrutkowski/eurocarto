@@ -1,0 +1,48 @@
+Package: eurocarto
+Title: Easy Static and Interactive Maps of Europe
+Version: 0.1.0
+Authors@R: person("Alek", "Rutkowski", email = "alek.rutkowski@gmail.com",
+    role = c("aut", "cre", "cph"))
+Description: Create geographic maps and equal-cell cartograms of Europe with a
+    small, consistent interface. Download and cache Eurostat statistics and GISCO
+    country or regional boundaries, join observations safely, and render with
+    'ggplot2', base graphics, 'leaflet', or 'plotly'. Includes named projections,
+    square and hexagonal cartograms, point aggregation, time animations, explicit
+    coverage diagnostics, and offline demonstration data. A portable native
+    assignment routine accelerates regional grid layouts. The source code uses
+    the MIT licence; downloaded geographical data have separate provider terms.
+License: MIT + file LICENSE
+URL: https://github.com/alekrutkowski/eurocarto
+BugReports: https://github.com/alekrutkowski/eurocarto/issues
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports:
+    data.table (>= 1.14.0),
+    digest,
+    ggplot2 (>= 3.4.0),
+    grDevices,
+    graphics,
+    httr2 (>= 1.0.0),
+    jsonlite,
+    magrittr,
+    rlang,
+    sf (>= 1.0.0),
+    stats,
+    tools,
+    utils
+Suggests:
+    covr,
+    htmltools,
+    htmlwidgets,
+    knitr,
+    leaflet (>= 2.2.0),
+    plotly,
+    rmarkdown,
+    testthat (>= 3.2.0),
+    withr
+SystemRequirements: C++17, GDAL (>= 2.0.1), GEOS (>= 3.4.0), PROJ (>= 4.8.0)
+NeedsCompilation: yes
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2

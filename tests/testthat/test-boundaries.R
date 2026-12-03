@@ -1,0 +1,78 @@
+test_that("the default crop retains Malta, Cyprus and Ukraine", {
+  raw <- ec_fixture_raw_countries()
+  local_mocked_bindings(.ec_cached_read = function(...) raw, .package = "eurocarto")
+  old_s2 <- sf::sf_use_s2()
+  x <- euro_boundaries(countries = c("DE", "MT", "CY", "UA"))
+  expect_setequal(x$geo, c("DE", "MT", "CY", "UA"))
+  expect_equal(sf::st_crs(x)$epsg, 3035)
+  expect_identical(sf::sf_use_s2(), old_s2)
+  expect_match(attr(x, "eurocarto_attribution"), "EuroGeographics")
+  expect_true(all(euro_coverage(x)$available))
+  expect_equal(nrow(x), 4L)
+})
+
+test_that("historical UK boundaries require explicit consent through uk_year", {
+  regional <- function(ids) {
+    x <- ec_fixture_shapes(ids)
+    sf::st_sf(NUTS_ID = x$geo, NAME_LATN = x$name, CNTR_CODE = x$country,
+              LEVL_CODE = rep(3L, nrow(x)), geometry = sf::st_geometry(x))
+  }
+  local_mocked_bindings(.ec_cached_read = function(url, ...) {
+    if (grepl("2021", url)) regional("UKI32") else regional("DE111")
+  }, .package = "eurocarto")
+  expect_warning(x <- euro_boundaries(level = 3, countries = c("DE", "UK", "UA")),
+                 "UK, UA")
+  expect_equal(x$geo, "DE111")
+  report <- euro_coverage(x)
+  expect_false(report$available[report$country == "UK"])
+  expect_false(report$available[report$country == "UA"])
+  expect_equal(report$n_regions[report$country == "UA"], 0L)
+  mixed <- euro_boundaries(level = 3, countries = c("DE", "UK"), uk_year = 2021)
+  expect_equal(mixed$boundary_year[mixed$country == "UK"], 2021L)
+  expect_equal(mixed$boundary_year[mixed$country == "DE"], 2024L)
+  expect_length(attr(mixed, "eurocarto_source"), 2L)
+  uk <- euro_boundaries(level = 3, countries = "UK", uk_year = 2021)
+  expect_equal(uk$geo, "UKI32")
+  expect_equal(uk$boundary_year, 2021L)
+})
+
+test_that("missing regional geography is never replaced with country polygons", {
+  raw <- ec_fixture_raw_countries()
+  local_mocked_bindings(.ec_cached_read = function(...) raw, .package = "eurocarto")
+  expect_error(euro_boundaries(countries = c("DE", "BA"), missing = "error"), "unavailable for BA")
+  expect_no_warning(x <- euro_boundaries(countries = c("DE", "BA"), missing = "drop"))
+  expect_equal(x$geo, "DE")
+  expect_error(euro_boundaries(countries = "BA", missing = "drop"), "No polygons")
+})
+
+test_that("coverage distinguishes source availability from crop and subset", {
+  raw <- ec_fixture_raw_countries()
+  local_mocked_bindings(.ec_cached_read = function(...) raw, .package = "eurocarto")
+  x <- euro_boundaries(countries = c("DE", "MT"), extent = c(9, 49, 12, 52))
+  report <- euro_coverage(x)
+  expect_true(report$available[report$country == "MT"])
+  expect_equal(report$n_source_regions[report$country == "MT"], 1L)
+  expect_equal(report$n_regions[report$country == "MT"], 0L)
+  all <- euro_boundaries(countries = c("DE", "MT"), extent = "full")
+  report <- euro_coverage(all[all$country == "MT", ])
+  expect_equal(report$n_regions[report$country == "DE"], 0L)
+  expect_equal(report$n_source_regions[report$country == "DE"], 1L)
+  expect_error(euro_boundaries(countries = "DE", extent = c(1, 1, 2, 2)), "no polygons")
+})
+
+test_that("boundary input validation and URL construction are explicit", {
+  expect_match(.ec_boundary_url(0, 2024, "20"), "countries/geojson/CNTR_RG_20M_2024_4326.geojson", fixed = TRUE)
+  expect_match(.ec_boundary_url(3, 2024, "10"), "nuts/geojson/NUTS_RG_10M_2024_4326_LEVL_3.geojson", fixed = TRUE)
+  expect_error(euro_boundaries(level = 4), "level")
+  expect_error(euro_boundaries(level = 1.5), "level")
+  expect_error(euro_boundaries(year = 2024.5), "year")
+  expect_error(euro_boundaries(resolution = "02"), "resolution")
+  expect_error(euro_boundaries(resolution = 1.5), "resolution")
+  expect_error(euro_boundaries(uk_year = 2024), "uk_year")
+  expect_error(euro_boundaries(uk_year = 2021), "only used for regional")
+  expect_error(.ec_extent(c(10, 50, 5, 60)), "extent")
+  expect_error(.ec_extent(c(0, 0, 200, 80)), "extent")
+  expect_error(.ec_extent("world"), "extent")
+  expect_equal(.ec_extent("full"), NULL)
+  expect_error(.ec_standardize_shapes(ec_fixture_shapes(), 3, 2024), "missing expected fields")
+})

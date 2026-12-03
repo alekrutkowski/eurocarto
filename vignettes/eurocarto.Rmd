@@ -1,0 +1,118 @@
+---
+title: "A practical introduction to eurocarto"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{A practical introduction to eurocarto}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 8, fig.height = 6)
+```
+
+`eurocarto` gives geographic maps, equal-size country tiles, regional cartograms,
+and interactive time series a common interface. The full illustrated cookbook
+is in the repository README. This vignette runs without a network connection.
+
+## Your first map
+
+```{r first-map}
+library(eurocarto)
+library(data.table)
+library(magrittr)
+d <- euro_demo()
+euro_map(d, layout = "hex", labels = TRUE, title = "One tile for every country")
+```
+
+These observations are synthetic. Tile sizes provide equal visual space and
+are unrelated to land area or population. National layouts include all 27 EU
+members, nine candidate countries, the four EFTA states, and the UK. The
+registry is a dated snapshot, documented in `euro_countries()`.
+
+## Compare periods
+
+```{r changes}
+change <- euro_change(euro_demo("panel"), "2020", "2024")
+euro_map(change, layout = "square", labels = TRUE,
+         palette = c("#326b9e", "#f4f3ef", "#c5553c"), limits = c(-15, 15),
+         title = "Changes on a fixed symmetric scale")
+```
+
+`euro_change(..., relative = TRUE)` returns percentage changes. Missing
+endpoints remain missing, and zero baselines give a warning and `NA` for
+relative changes. One value is required per region and period.
+
+## Two variables
+
+```{r bivariate}
+b <- euro_bivariate(d, "value", "indicator_b")
+euro_map(b, value = "bivariate", layout = "hex",
+         palette = attr(b, "eurocarto_palette"), title = "Two indicators")
+euro_bivariate_legend(b)
+```
+
+Tied values are kept together when calculating quantile classes. The metadata
+records actual breakpoints. A constant variable has one class.
+
+## Geographic maps and official statistics
+
+The following code makes a live Eurostat request on its first run. Subsequent
+identical requests use the local cache.
+
+```{r official-data, eval=FALSE}
+shapes <- euro_boundaries(level = 3, countries = "PL", year = 2024)
+density <- euro_data("demo_r_d3dens",
+  filters = list(unit = "PER_KM2", geoLevel = "nuts3"), time = 2023) %>%
+  .[geo %chin% shapes$geo]
+euro_map(density, shapes = shapes, breaks = "quantile")
+euro_coverage(shapes)
+```
+
+The observation year and boundary year are distinct. A regional code can change
+between boundary vintages; `eurocarto` does not silently convert observations
+between classifications. Duplicate IDs, such as several sexes or units per
+region, cause a helpful error until the caller selects or aggregates them.
+
+GISCO 2024 regional polygons do not cover every candidate country. Ukraine is
+available nationally. Supply an appropriate `sf` layer for additional regional
+geographies. Historical UK polygons require an explicit choice:
+
+```{r uk, eval=FALSE}
+uk <- euro_boundaries(level = 3, countries = "UK", year = 2024, uk_year = 2021)
+unique(uk$boundary_year)
+```
+
+GISCO boundary data have their own terms, including restrictions on commercial
+use under the standard download provisions. These terms are separate from the
+package's MIT code licence. Geographic maps carry the required acknowledgment:
+© EuroGeographics for the administrative boundaries.
+
+## Interactive maps and animation
+
+```{r interactive, eval=FALSE}
+install.packages(c("leaflet", "htmlwidgets", "htmltools"))
+euro_map(d, layout = "hex", backend = "leaflet", labels = TRUE)
+timeline <- euro_animate(euro_demo("panel"), layout = "hex", labels = TRUE)
+euro_save(timeline, "timeline.html")
+```
+
+The time slider, play/pause button, and theme switch run in the browser. The
+default interactive theme follows the operating system. Geometry is transmitted
+once and frames use the same colour domain. Background tiles are disabled by
+default. HTML exports require Pandoc for `selfcontained = TRUE`; use
+`selfcontained = FALSE` to save a file together with its companion assets.
+
+## More help
+
+Use `euro_projections()` to discover the named projections. Static and Plotly
+maps accept custom EPSG, PROJ and WKT definitions through `sf`. Leaflet has a
+smaller browser-supported projection set, and its ordinary background tiles
+require Web Mercator.
+
+```{r projection-table}
+euro_projections()[, .(name, property, leaflet)]
+```
+
+The return values are normal `sf`, `data.table`, `ggplot`, and `htmlwidget`
+objects so they can be used with existing R workflows.

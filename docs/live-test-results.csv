@@ -1,0 +1,4 @@
+"file","test","nb","failed","skipped","error","warning","passed"
+"test-live.R","live Eurostat responses preserve dimensions, flags and offline replay",10,0,FALSE,FALSE,0,10
+"test-live.R","live GISCO Malta NUTS-3 polygons have the expected IDs and geometry",9,0,FALSE,FALSE,0,9
+"test-live.R","live GISCO national coverage includes every default country",7,0,FALSE,FALSE,0,7

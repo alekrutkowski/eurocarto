@@ -1,0 +1,62 @@
+test_that("classification preserves values and handles ties and missingness", {
+  x <- c(1, 1, 1, 2, 2, 8, NA_real_, Inf, -Inf)
+  q <- euro_classify(x, n = 5L)
+  expect_length(q, length(x))
+  expect_true(is.ordered(q))
+  expect_true(all(is.na(q) == !is.finite(x)))
+  expect_identical(q[1L], q[2L])
+  expect_lte(nlevels(q), 5L)
+  expect_equal(nlevels(euro_classify(rep(3, 5))), 1L)
+  expect_true(all(is.na(euro_classify(c(NA_real_, Inf)))))
+  expect_length(euro_classify(numeric()), 0L)
+  expect_error(euro_classify("1"), "numeric")
+  expect_error(euro_classify(1:10, n = 1.5), "positive integer")
+  expect_error(euro_classify(1:10, "fixed", breaks = c(0, 5)), "cover")
+  expect_error(euro_classify(1:10, "fixed", breaks = c(0, 5, 5, 20)), "increasing")
+  expect_error(euro_classify(1:10, n = 2, labels = "one"), "actual number")
+  expect_equal(as.character(euro_classify(c(0, 10, 11, 20), "fixed",
+      breaks = c(0, 10, 20), labels = c("low", "high"))),
+    c("low", "low", "high", "high"))
+  expect_true(all(!is.na(euro_classify(seq(-1, 1, length.out = 11), "pretty"))))
+})
+
+test_that("bivariate classes preserve data, missing pairs, and full palette", {
+  x <- data.table::data.table(a = c(1:8, NA), b = c(9:2, 1))
+  old <- data.table::copy(x)
+  out <- euro_bivariate(x, "a", "b")
+  expect_identical(x, old)
+  expect_s3_class(out, "data.table")
+  expect_true(is.na(out$bivariate[9]))
+  expect_length(attr(out, "eurocarto_palette"), 9L)
+  expect_equal(length(attr(out, "eurocarto_bivariate")$x_breaks), 4L)
+  expect_s3_class(euro_bivariate_legend(out), "ggplot")
+  expect_s3_class(euro_bivariate_legend(out, theme = "dark"), "ggplot")
+  expect_error(euro_bivariate(x, "absent", "b"), "numeric columns")
+  expect_error(euro_bivariate(x, "a", "b", name = "a"), "new nonempty")
+  expect_error(euro_bivariate_legend(x), "euro_bivariate")
+  constant <- euro_bivariate(data.frame(a = c(1, 1), b = c(2, 2)), "a", "b")
+  expect_length(attr(constant, "eurocarto_palette"), 1L)
+})
+
+test_that("changes align on IDs and retain incomplete regions", {
+  x <- data.table::data.table(code = c("B", "A", "C", "A", "B", "D"),
+    yr = c(2020, 2020, 2020, 2024, 2024, 2024), v = c(10, 5, 6, 15, 20, 12))
+  out <- euro_change(x, 2020, 2024, value = "v", geo = "code", time = "yr")
+  expect_equal(out$geo, c("A", "B", "C", "D"))
+  expect_equal(out$value, c(10, 10, NA, NA))
+  rel <- euro_change(x, 2020, 2024, "v", "code", "yr", TRUE)
+  expect_equal(rel$value, c(200, 100, NA, NA))
+  x[1L, v := 0]
+  expect_warning(z <- euro_change(x, 2020, 2024, "v", "code", "yr", TRUE),
+    "zero baselines")
+  expect_true(is.na(z[geo == "B"]$value))
+  expect_error(euro_change(rbind(x, x[1]), 2020, 2024, "v", "code", "yr"), "duplicate")
+  expect_error(euro_change(x, 2019, 2024, "v", "code", "yr"), "both requested")
+  aliases <- data.frame(geo = c(" GR ", "EL", "gb", "UK"),
+    time = c(2020, 2024, 2020, 2024), value = c(1, 2, 5, 8))
+  normalized <- euro_change(aliases, 2020, 2024)
+  expect_equal(normalized$geo, c("EL", "UK"))
+  expect_equal(normalized$value, c(1, 3))
+  duplicates <- rbind(aliases, data.frame(geo = "EL", time = 2020, value = 2))
+  expect_error(euro_change(duplicates, 2020, 2024), "duplicate")
+})

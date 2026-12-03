@@ -1,0 +1,58 @@
+{
+  "checked_utc": "2026-12-03T09:28:06.457560+00:00",
+  "checks": [
+    {
+      "file": "hex-map.html",
+      "passed": [
+        "rendered",
+        "OS theme tracking",
+        "manual theme toggle",
+        "MT UA UK LI GE layers present",
+        "transparent and centred permanent labels in both themes",
+        "all country labels clear of controls"
+      ],
+      "javascript_errors": [],
+      "remote_requests": []
+    },
+    {
+      "file": "regions.html",
+      "passed": [
+        "rendered",
+        "OS theme tracking",
+        "manual theme toggle"
+      ],
+      "javascript_errors": [],
+      "remote_requests": []
+    },
+    {
+      "file": "projected-plotly.html",
+      "passed": [
+        "rendered",
+        "OS theme tracking",
+        "manual theme toggle",
+        "projected Plotly country traces present"
+      ],
+      "javascript_errors": [],
+      "remote_requests": []
+    },
+    {
+      "file": "timeline.html",
+      "passed": [
+        "rendered",
+        "OS theme tracking",
+        "manual theme toggle",
+        "five aligned frames",
+        "colour updates",
+        "tooltip updates",
+        "play",
+        "pause",
+        "MT UA UK LI GE layers present",
+        "transparent and centred permanent labels in both themes",
+        "all country labels clear of controls"
+      ],
+      "javascript_errors": [],
+      "remote_requests": []
+    }
+  ],
+  "browser": "156.0.8078.79"
+}
